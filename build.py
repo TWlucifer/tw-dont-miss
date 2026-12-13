@@ -8,6 +8,8 @@ import json
 import os
 import shutil
 
+TZ = dt.timezone(dt.timedelta(hours=8))
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(ROOT, 'upload')
 SITE = {
@@ -17,6 +19,9 @@ SITE = {
     'sub': '每天花一分鐘，掌握與你有關的生活權益。',
     'url': 'https://tw-dont-miss.pages.dev',
     'calc': 'https://tw-overtime-calc.pages.dev',
+    'home_title': '別漏了｜補助截止、新制生效，重要生活資訊每天整理',
+    'og': '/og.png',
+    'logo': '/logo.png',
 }
 CATS = ['補助', '勞工', '勞保', '長照', '發票', '稅務', '健保', '詐騙', '交通', '其他']
 ACTS = ['申請', '領獎', '登記', '繳費', '報名']  # 截止日要「做」的事（選填）
@@ -230,6 +235,19 @@ h1.issue-title{font-size:1.75rem}
 .status.is-live{color:var(--success)}
 .status.is-past{color:var(--muted)}
 .item-title{font-size:1.25rem;font-weight:700;line-height:1.5;margin:0}
+.item-title a{text-decoration:none}
+.item-title a:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--primary)}
+h1.item-title{font-size:1.75rem}
+.crumbs ol{list-style:none;padding:0;margin:1.25rem 0 0;display:flex;flex-wrap:wrap;gap:.25rem .5rem;font-size:.9375rem;color:var(--muted)}
+.crumbs li+li::before{content:"›";margin-right:.5rem}
+.crumbs a{color:var(--text);text-underline-offset:3px;display:inline-block;min-height:44px;line-height:44px}
+.crumbs [aria-current]{line-height:44px}
+.single{max-width:760px}
+.related{list-style:none;padding:0;margin:0;display:grid;gap:.75rem}
+.related a{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:44px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.85rem 1.1rem;text-decoration:none}
+.related a:hover{border-color:var(--border-strong)}
+.related small{display:block;color:var(--muted);font-size:.875rem}
+footer nav a{display:inline-block;margin-right:.6rem}
 .kpi{margin:0;padding:.6rem .85rem;border-left:4px solid var(--primary);background:var(--highlight);border-radius:0 10px 10px 0;font-size:1rem}
 .kpi strong{font-size:1.25rem;margin-right:.35rem}
 .kpi span{color:var(--muted)}
@@ -461,9 +479,27 @@ def hero(posts, today):
         '</div></header>')
 
 
-def page(title, desc, path, body, og_type='website', top=None):
+def jsonld(obj):
+    return '<script type="application/ld+json">' + json.dumps(obj, ensure_ascii=False).replace('</', '<\\/') + '</script>'
+
+
+def breadcrumb_ld(trail):
+    return {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+        {'@type': 'ListItem', 'position': i, 'name': n, 'item': SITE['url'] + u} for i, (n, u) in enumerate(trail, 1)]}
+
+
+def crumbs(trail):
+    lis = ''.join(f'<li><a href="{u}">{esc(n)}</a></li>' for n, u in trail[:-1]) + f'<li aria-current="page">{esc(trail[-1][0])}</li>'
+    return f'<nav class="crumbs" aria-label="目前位置"><ol>{lis}</ol></nav>'
+
+
+CAT_LINKS = ''
+
+
+def page(title, desc, path, body, og_type='website', top=None, ld=None):
     url = SITE['url'] + path
-    full = title if title == SITE['name'] else f'{title}｜{SITE["name"]}'
+    full = SITE['home_title'] if path == '/' else (title if title == SITE['name'] else f'{title}｜{SITE["name"]}')
+    lds = ''.join(jsonld(x) for x in (ld or []))
     head = top if top is not None else f'<header class="page-top">{nav()}</header>'
     return f'''<!DOCTYPE html>
 <html lang="zh-Hant-TW">
@@ -484,6 +520,13 @@ def page(title, desc, path, body, og_type='website', top=None):
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{esc(url)}">
 <meta property="og:locale" content="zh_TW">
+<meta property="og:site_name" content="{esc(SITE['name'])}">
+<meta property="og:image" content="{SITE['url']}{SITE['og']}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="別漏了：重要的生活資訊，不再錯過。">
+<meta name="twitter:card" content="summary_large_image">
+{lds}
 <script>{HEAD_JS}</script>
 <style>{CSS}</style>
 </head>
@@ -496,6 +539,7 @@ def page(title, desc, path, body, og_type='website', top=None):
 <footer><div class="wrap">
 <p><strong>本站資訊僅供參考</strong>，請以政府機關公告原文為準；資格、金額、日期請點「政府官方資訊」確認。</p>
 <p>需要算錢？<a href="{SITE['calc']}/">勞基法・勞健保試算小幫手</a>（加班費、特休、請假扣薪、勞健保、資遣費）</p>
+<nav aria-label="依分類看消息"><p>依分類看：{CAT_LINKS}</p></nav>
 <p><a href="/archive/">歷史消息</a>・<a href="/feed.xml">RSS 訂閱</a></p>
 </div></footer>
 <script>{JS}</script>
@@ -531,10 +575,11 @@ def dates_row(it):
     return f'<ul class="dates">{"".join(out)}</ul>' if out else ''
 
 
-def item_html(it, today, hn='h3'):
+def item_html(it, today, hn='h3', link=True):
     parts = [f'<article class="item" id="{it["id"]}" data-cat="{esc(it["cat"])}" data-date="{it["date"]}" style="{cvar(it["cat"])}">',
              f'<div class="item-meta"><span class="cat"><span class="sr">分類：</span>{esc(it["cat"])}</span>{status_chip(it, today)}</div>',
-             f'<{hn} class="item-title">{esc(it["title"])}</{hn}>']
+             (f'<{hn} class="item-title"><a href="/n/{it["id"]}/">{esc(it["title"])}</a></{hn}>' if link
+              else f'<{hn} class="item-title">{esc(it["title"])}</{hn}>')]
     if it.get('kpi'):
         parts.append(f'<p class="kpi"><strong>{esc(it["kpi"]["v"])}</strong><span>{esc(it["kpi"]["l"])}</span></p>')
     parts.append(f'<p class="item-sum">{esc(it["summary"])}</p>')
@@ -573,7 +618,7 @@ def countdown_html(posts, today):
         label = (f'{it["act"]}截止' if it.get('act') else '截止') if kind == 'deadline' else '生效'
         ic = 'clock' if kind == 'deadline' else 'calendar-check'
         cards.append(
-            f'<a class="cd" style="{cvar(it["cat"])}" href="/p/{it["date"]}/#{it["id"]}">'
+            f'<a class="cd" style="{cvar(it["cat"])}" href="/n/{it["id"]}/">'
             f'<span class="cat"><span class="sr">分類：</span>{esc(it["cat"])}</span>'
             f'<h3 class="cd-title">{esc(it["title"])}</h3>'
             f'<p class="cd-days" {when_attrs(kind, when, it)}>{icon(ic)}<span class="ph">{phrase(kind, n, it.get("act"), started)}</span></p>'
@@ -600,16 +645,66 @@ def filters_html(posts):
             '<p class="sr" id="filter-status" aria-live="polite"></p></div>')
 
 
+def cat_slug(c):
+    return CAT_VAR[c]
+
+
+def all_items(posts):
+    return [it for p in posts for it in p['items']]
+
+
+def item_ld(it):
+    pub = dt.datetime.fromisoformat(it['date'] + 'T08:00:00').replace(tzinfo=TZ).isoformat()
+    org = {'@type': 'Organization', 'name': SITE['name'], 'url': SITE['url'] + '/',
+           'logo': {'@type': 'ImageObject', 'url': SITE['url'] + SITE['logo']}}
+    return {'@context': 'https://schema.org', '@type': 'NewsArticle', 'headline': it['title'][:110],
+            'description': it['summary'], 'datePublished': pub, 'dateModified': pub,
+            'image': [SITE['url'] + SITE['og']], 'author': org, 'publisher': org,
+            'mainEntityOfPage': SITE['url'] + f'/n/{it["id"]}/', 'articleSection': it['cat'],
+            'inLanguage': 'zh-Hant-TW', 'isBasedOn': [l['u'] for l in it['links']]}
+
+
+def item_page(it, posts, today):
+    trail = [('首頁', '/'), (f'{it["cat"]}消息', f'/c/{cat_slug(it["cat"])}/'), (it['title'], f'/n/{it["id"]}/')]
+    same_cat = [x for x in all_items(posts) if x['cat'] == it['cat'] and x['id'] != it['id']][:5]
+    same_day = [x for p in posts if p['date'] == it['date'] for x in p['items'] if x['id'] != it['id']]
+    def rel(lst):
+        return '<ul class="related">' + ''.join(
+            f'<li><a href="/n/{x["id"]}/"><span><small>{esc(x["cat"])}・{fmt(x["date"])}</small>{esc(x["title"])}</span>{icon("chevron-right")}</a></li>'
+            for x in lst) + '</ul>'
+    body = crumbs(trail) + '<div class="single section" style="margin-top:1rem">' + item_html(it, today, 'h1', link=False)
+    if same_cat:
+        body += f'<section class="section"><h2 class="sec-title">更多「{esc(it["cat"])}」消息</h2>{rel(same_cat)}'                f'<a class="more" href="/c/{cat_slug(it["cat"])}/">看全部「{esc(it["cat"])}」消息{icon("chevron-right")}</a></section>'
+    if same_day:
+        body += f'<section class="section"><h2 class="sec-title">同一天的其他消息（{fmt(it["date"])}）</h2>{rel(same_day)}</section>'
+    body += f'<a class="more" href="/">回首頁看最新生活消息{icon("chevron-right")}</a></div>'
+    return page(it['title'], it['summary'][:150], f'/n/{it["id"]}/', body, 'article',
+                ld=[item_ld(it), breadcrumb_ld(trail)])
+
+
+def category_page(cat, posts, today):
+    items = [x for x in all_items(posts) if x['cat'] == cat]
+    path = f'/c/{cat_slug(cat)}/'
+    trail = [('首頁', '/'), (f'{cat}消息', path)]
+    body = (crumbs(trail) + f'<section class="section" style="margin-top:1rem"><div class="sec-head"><div>'
+            f'<h1 class="sec-title">{esc(cat)}消息</h1><p class="sec-desc">和「{esc(cat)}」有關的生活消息，共 {len(items)} 則，新的在最上面；每則都附政府官方資訊。</p></div></div>'
+            f'<div class="grid">{"".join(item_html(x, today, "h2") for x in items)}</div></section>')
+    desc = f'{cat}相關的重要生活資訊：' + '；'.join(x['title'] for x in items[:4])
+    ld = [{'@context': 'https://schema.org', '@type': 'CollectionPage', 'name': f'{cat}消息', 'url': SITE['url'] + path,
+           'description': desc[:150]}, breadcrumb_ld(trail)]
+    return page(f'{cat}消息', desc[:150], path, body, ld=ld)
+
+
 def rss(posts):
     def rfc(s):
         x = d(s)
         return dt.datetime(x.year, x.month, x.day, 8, 0, tzinfo=dt.timezone(dt.timedelta(hours=8))).strftime('%a, %d %b %Y %H:%M:%S %z')
     items = ''
-    for p in posts[:20]:
-        desc = ''.join(f'<p><b>{esc(it["title"])}</b><br>{esc(it["summary"])}</p>' for it in p['items'])
-        items += (f'<item><title>{esc(p["title"])}</title><link>{SITE["url"]}/p/{p["date"]}/</link>'
-                  f'<guid>{SITE["url"]}/p/{p["date"]}/</guid><pubDate>{rfc(p["date"])}</pubDate>'
-                  f'<description>{esc(desc)}</description></item>')
+    for it in all_items(posts)[:50]:
+        u = f'{SITE["url"]}/n/{it["id"]}/'
+        items += (f'<item><title>{esc(it["title"])}</title><link>{u}</link><guid>{u}</guid>'
+                  f'<category>{esc(it["cat"])}</category><pubDate>{rfc(it["date"])}</pubDate>'
+                  f'<description>{esc(it["summary"])}</description></item>')
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>{esc(SITE["name"])}</title>'
             f'<link>{SITE["url"]}/</link><description>{esc(SITE["tagline"])}</description><language>zh-TW</language>'
             f'{items}</channel></rss>\n')
@@ -629,6 +724,9 @@ def main():
         shutil.rmtree(OUT)
     os.makedirs(OUT)
 
+    global CAT_LINKS
+    used = [c for c in CATS if any(it['cat'] == c for it in all_items(posts))]
+    CAT_LINKS = ''.join(f'<a href="/c/{cat_slug(c)}/">{esc(c)}</a>' for c in used)
     latest = posts[0]
     home = countdown_html(posts, today)
     home += ('<section class="section" aria-labelledby="latest-h"><div class="sec-head"><div>'
@@ -637,8 +735,16 @@ def main():
              + filters_html(posts[:LIMIT_HOME]) + ''.join(issue_html(p, today) for p in posts[:LIMIT_HOME]) + '</section>')
     if len(posts) > LIMIT_HOME:
         home += f'<a class="more" href="/archive/">看更早的歷史消息{icon("chevron-right")}</a>'
-    write('index.html', page(SITE['name'], f'{SITE["tagline"]}。最新：{latest["title"]}', '/', home,
-                             top=hero(posts, today)))
+    home_ld = [{'@context': 'https://schema.org', '@type': 'WebSite', 'name': SITE['name'], 'url': SITE['url'] + '/',
+                'inLanguage': 'zh-Hant-TW', 'description': SITE['sub']},
+               {'@context': 'https://schema.org', '@type': 'Organization', 'name': SITE['name'], 'url': SITE['url'] + '/',
+                'logo': SITE['url'] + SITE['logo']}]
+    write('index.html', page(SITE['name'], f'{SITE["tagline"]}：補助申請截止日、新制生效日、勞保與長照等生活權益，每天整理並附政府官方連結。', '/', home,
+                             top=hero(posts, today), ld=home_ld))
+    for it in all_items(posts):
+        write(f'n/{it["id"]}/index.html', item_page(it, posts, today))
+    for c in used:
+        write(f'c/{cat_slug(c)}/index.html', category_page(c, posts, today))
 
     for i, p in enumerate(posts):
         newer = posts[i - 1] if i > 0 else None
@@ -661,7 +767,9 @@ def main():
                            '<section class="section"><h1 class="sec-title">找不到這一頁</h1>'
                            f'<p class="empty">網址可能打錯了，或這一頁已經移除。</p><a class="more" href="/">回首頁看最新生活消息{icon("chevron-right")}</a></section>'))
     write('feed.xml', rss(posts))
-    urls = [('/', latest['date']), ('/archive/', latest['date'])] + [(f'/p/{p["date"]}/', p['date']) for p in posts]
+    urls = ([('/', latest['date']), ('/archive/', latest['date'])] + [(f'/p/{p["date"]}/', p['date']) for p in posts]
+            + [(f'/n/{it["id"]}/', it['date']) for it in all_items(posts)]
+            + [(f'/c/{cat_slug(c)}/', max(it['date'] for it in all_items(posts) if it['cat'] == c)) for c in used])
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
           + ''.join(f'<url><loc>{SITE["url"]}{u}</loc><lastmod>{m}</lastmod></url>' for u, m in urls) + '</urlset>\n')
     write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {SITE["url"]}/sitemap.xml\n')

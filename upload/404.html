@@ -17,6 +17,13 @@
 <meta property="og:description" content="找不到這一頁">
 <meta property="og:url" content="https://tw-dont-miss.pages.dev/404">
 <meta property="og:locale" content="zh_TW">
+<meta property="og:site_name" content="別漏了">
+<meta property="og:image" content="https://tw-dont-miss.pages.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="別漏了：重要的生活資訊，不再錯過。">
+<meta name="twitter:card" content="summary_large_image">
+
 <script>try{var s=localStorage,h=document.documentElement;if(s.getItem('dm-theme')==='dark')h.setAttribute('data-theme','dark');var f=s.getItem('dm-fs');if(f==='2'||f==='3')h.setAttribute('data-fs',f);}catch(e){}</script>
 <style>
 :root{
@@ -149,6 +156,19 @@ h1.issue-title{font-size:1.75rem}
 .status.is-live{color:var(--success)}
 .status.is-past{color:var(--muted)}
 .item-title{font-size:1.25rem;font-weight:700;line-height:1.5;margin:0}
+.item-title a{text-decoration:none}
+.item-title a:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--primary)}
+h1.item-title{font-size:1.75rem}
+.crumbs ol{list-style:none;padding:0;margin:1.25rem 0 0;display:flex;flex-wrap:wrap;gap:.25rem .5rem;font-size:.9375rem;color:var(--muted)}
+.crumbs li+li::before{content:"›";margin-right:.5rem}
+.crumbs a{color:var(--text);text-underline-offset:3px;display:inline-block;min-height:44px;line-height:44px}
+.crumbs [aria-current]{line-height:44px}
+.single{max-width:760px}
+.related{list-style:none;padding:0;margin:0;display:grid;gap:.75rem}
+.related a{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:44px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.85rem 1.1rem;text-decoration:none}
+.related a:hover{border-color:var(--border-strong)}
+.related small{display:block;color:var(--muted);font-size:.875rem}
+footer nav a{display:inline-block;margin-right:.6rem}
 .kpi{margin:0;padding:.6rem .85rem;border-left:4px solid var(--primary);background:var(--highlight);border-radius:0 10px 10px 0;font-size:1rem}
 .kpi strong{font-size:1.25rem;margin-right:.35rem}
 .kpi span{color:var(--muted)}
@@ -216,6 +236,7 @@ footer a{color:var(--text);text-underline-offset:3px}
 <footer><div class="wrap">
 <p><strong>本站資訊僅供參考</strong>，請以政府機關公告原文為準；資格、金額、日期請點「政府官方資訊」確認。</p>
 <p>需要算錢？<a href="https://tw-overtime-calc.pages.dev/">勞基法・勞健保試算小幫手</a>（加班費、特休、請假扣薪、勞健保、資遣費）</p>
+<nav aria-label="依分類看消息"><p>依分類看：<a href="/c/subsidy/">補助</a><a href="/c/labor/">勞工</a><a href="/c/li/">勞保</a><a href="/c/ltc/">長照</a><a href="/c/invoice/">發票</a></p></nav>
 <p><a href="/archive/">歷史消息</a>・<a href="/feed.xml">RSS 訂閱</a></p>
 </div></footer>
 <script>
