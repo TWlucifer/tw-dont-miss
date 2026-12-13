@@ -13,7 +13,7 @@ OUT = os.path.join(ROOT, 'upload')
 SITE = {
     'name': '別漏了',
     'tagline': '重要但容易漏掉的生活資訊，一則一分鐘看完',
-    'url': 'https://tw-dont-miss.pages.dev',
+    'url': 'https://tw-dont-miss.eddie25796.workers.dev',
     'calc': 'https://tw-overtime-calc.pages.dev',
 }
 CATS = ['補助', '勞工', '勞保', '長照', '發票', '稅務', '健保', '詐騙', '交通', '其他']
