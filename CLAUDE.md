@@ -1,7 +1,7 @@
 # 別漏了（快訊網站）
 
 重要但容易漏掉的台灣生活資訊，每則一兩句話講重點，附政府原始連結。每 2～3 天更新一期。
-網站：https://tw-dont-miss.eddie25796.workers.dev（Cloudflare Workers 靜態網站，接 GitHub，push 後約 1 分鐘自動上線；設定在 wrangler.jsonc）
+網站：https://tw-dont-miss.pages.dev（Cloudflare Pages，接 GitHub，push 後約 1 分鐘自動上線；建置輸出目錄 upload、沒有建置命令）
 回覆一律用繁體中文、台灣用語，簡短。
 
 ## 檔案
