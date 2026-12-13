@@ -1,0 +1,8 @@
+{
+  "name": "tw-dont-miss",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./upload",
+    "not_found_handling": "404-page"
+  }
+}

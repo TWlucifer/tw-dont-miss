@@ -161,7 +161,7 @@ def page(title, desc, path, body, og_type='website'):
 <footer><div class="wrap">
 <p><strong>本站資訊僅供參考</strong>，以政府機關公告原文為準；資格、金額、期限請點參考連結確認。</p>
 <p>需要算錢？<a href="{SITE['calc']}/">勞基法・勞健保試算小幫手</a>（加班費、特休、請假扣薪、勞健保、資遣費）</p>
-<p><a href="/archive.html">所有期數</a>・<a href="/feed.xml">RSS 訂閱</a></p>
+<p><a href="/archive/">所有期數</a>・<a href="/feed.xml">RSS 訂閱</a></p>
 </div></footer>
 <script>{JS}</script>
 </body>
@@ -194,7 +194,7 @@ def item_html(it):
 
 
 def issue_html(p, link=True):
-    h = f'<a href="/p/{p["date"]}.html">{esc(p["title"])}</a>' if link else esc(p['title'])
+    h = f'<a href="/p/{p["date"]}/">{esc(p["title"])}</a>' if link else esc(p['title'])
     tag = 'h2' if link else 'h1'
     return (f'<section class="issue"><div class="issue-h"><time datetime="{p["date"]}">{fmt(p["date"], True)}</time>'
             f'<{tag} style="margin:0;font-size:1.1rem">{h}</{tag}></div>'
@@ -214,7 +214,7 @@ def upcoming_html(posts, today):
         return ''
     lis = ''.join(
         f'<li data-upcoming><span class="due when" data-{kind}="{when}"></span>'
-        f'<a href="/p/{it["id"][:10]}.html#{it["id"]}">{esc(it["title"])}</a></li>'
+        f'<a href="/p/{it["id"][:10]}/#{it["id"]}">{esc(it["title"])}</a></li>'
         for when, kind, it in rows[:12])
     return f'<section><h2>快到期・快上路</h2><div class="upcoming"><ul>{lis}</ul></div></section>'
 
@@ -233,8 +233,8 @@ def rss(posts):
     items = ''
     for p in posts[:20]:
         desc = ''.join(f'<p><b>{esc(it["title"])}</b><br>{esc(it["summary"])}</p>' for it in p['items'])
-        items += (f'<item><title>{esc(p["title"])}</title><link>{SITE["url"]}/p/{p["date"]}.html</link>'
-                  f'<guid>{SITE["url"]}/p/{p["date"]}.html</guid><pubDate>{rfc(p["date"])}</pubDate>'
+        items += (f'<item><title>{esc(p["title"])}</title><link>{SITE["url"]}/p/{p["date"]}/</link>'
+                  f'<guid>{SITE["url"]}/p/{p["date"]}/</guid><pubDate>{rfc(p["date"])}</pubDate>'
                   f'<description>{esc(desc)}</description></item>')
     return (f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>{esc(SITE["name"])}</title>'
             f'<link>{SITE["url"]}/</link><description>{esc(SITE["tagline"])}</description><language>zh-TW</language>'
@@ -259,25 +259,26 @@ def main():
     home = upcoming_html(posts, today) + '<h2>最新資訊</h2>' + filters_html(posts[:LIMIT_HOME])
     home += ''.join(issue_html(p) for p in posts[:LIMIT_HOME])
     if len(posts) > LIMIT_HOME:
-        home += '<a class="more" href="/archive.html">看更早的資訊 →</a>'
+        home += '<a class="more" href="/archive/">看更早的資訊 →</a>'
     write('index.html', page(SITE['name'], f'{SITE["tagline"]}。最新：{latest["title"]}', '/', home))
 
     for i, p in enumerate(posts):
         newer = posts[i - 1] if i > 0 else None
         older = posts[i + 1] if i + 1 < len(posts) else None
         pager = '<nav class="pager">' + (
-            f'<a href="/p/{older["date"]}.html">← {fmt(older["date"])}</a>' if older else '<span></span>') + (
-            f'<a href="/p/{newer["date"]}.html">{fmt(newer["date"])} →</a>' if newer else '<span></span>') + '</nav>'
+            f'<a href="/p/{older["date"]}/">← {fmt(older["date"])}</a>' if older else '<span></span>') + (
+            f'<a href="/p/{newer["date"]}/">{fmt(newer["date"])} →</a>' if newer else '<span></span>') + '</nav>'
         desc = '；'.join(it['title'] for it in p['items'])[:150]
-        write(f'p/{p["date"]}.html', page(f'{fmt(p["date"])} {p["title"]}', desc, f'/p/{p["date"]}.html',
+        write(f'p/{p["date"]}/index.html', page(f'{fmt(p["date"])} {p["title"]}', desc, f'/p/{p["date"]}/',
                                           issue_html(p, link=False) + pager, 'article'))
 
-    lis = ''.join(f'<li><time>{fmt(p["date"])}</time> <a href="/p/{p["date"]}.html">{esc(p["title"])}</a>'
+    lis = ''.join(f'<li><time>{fmt(p["date"])}</time> <a href="/p/{p["date"]}/">{esc(p["title"])}</a>'
                   f'（{len(p["items"])} 則）</li>' for p in posts)
-    write('archive.html', page('所有期數', f'{SITE["name"]}所有期數列表', '/archive.html',
+    write('archive/index.html', page('所有期數', f'{SITE["name"]}所有期數列表', '/archive/',
                                f'<h2>所有期數</h2><ul class="archive">{lis}</ul>'))
+    write('404.html', page('找不到這一頁', '找不到這一頁', '/404', '<h2>找不到這一頁</h2><p><a href="/">回首頁看最新資訊</a></p>'))
     write('feed.xml', rss(posts))
-    urls = [('/', latest['date']), ('/archive.html', latest['date'])] + [(f'/p/{p["date"]}.html', p['date']) for p in posts]
+    urls = [('/', latest['date']), ('/archive/', latest['date'])] + [(f'/p/{p["date"]}/', p['date']) for p in posts]
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
           + ''.join(f'<url><loc>{SITE["url"]}{u}</loc><lastmod>{m}</lastmod></url>' for u, m in urls) + '</urlset>\n')
     write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {SITE["url"]}/sitemap.xml\n')

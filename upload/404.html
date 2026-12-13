@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>找不到這一頁｜別漏了</title>
+<meta name="description" content="找不到這一頁">
+<link rel="canonical" href="https://tw-dont-miss.pages.dev/404">
+<link rel="alternate" type="application/rss+xml" title="別漏了" href="/feed.xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="找不到這一頁｜別漏了">
+<meta property="og:description" content="找不到這一頁">
+<meta property="og:url" content="https://tw-dont-miss.pages.dev/404">
+<meta property="og:locale" content="zh_TW">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1f2328;--muted:#5b6470;--line:#e3e6ea;--brand:#c2410c;--soft:#fff1e8;--red:#b91c1c;--green:#15803d}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+a{color:var(--brand)}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header{background:var(--card);border-bottom:1px solid var(--line);padding:18px 0 12px}
+header h1{margin:0;font-size:1.5rem}
+header h1 a{color:var(--text);text-decoration:none}
+header p{margin:4px 0 0;color:var(--muted);font-size:.95rem}
+main{padding:16px 0 32px}
+h2{font-size:1.15rem;margin:22px 0 10px}
+.issue{margin-top:16px}
+.issue-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.issue-h time{color:var(--muted);font-size:.9rem}
+.issue-h a{color:var(--text);text-decoration:none}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.item h3{margin:4px 0 4px;font-size:1.05rem;line-height:1.45}
+.item p{margin:0 0 6px;font-size:.97rem}
+.tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.8rem}
+.cat{background:var(--soft);color:var(--brand);border-radius:999px;padding:1px 9px;font-weight:600}
+.due{border-radius:999px;padding:1px 9px;background:#eef2f6;color:var(--muted)}
+.due.soon{background:#fde8e8;color:var(--red);font-weight:600}
+.due.live{background:#e7f6ec;color:var(--green)}
+.due.past{text-decoration:line-through}
+.refs{font-size:.85rem;color:var(--muted);margin:0;padding:0;list-style:none}
+.upcoming{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 14px}
+.upcoming ul{list-style:none;margin:0;padding:0}
+.upcoming li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:baseline}
+.upcoming li:last-child{border-bottom:0}
+.upcoming .when{flex:0 0 auto;font-size:.82rem;min-width:5.2em}
+.upcoming a{color:var(--text)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.filters button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;font-size:.88rem;cursor:pointer;color:var(--text)}
+.filters button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+.more{display:block;text-align:center;margin:18px 0}
+.pager{display:flex;justify-content:space-between;gap:10px;margin:20px 0;font-size:.92rem}
+.archive li{margin:6px 0}
+footer{border-top:1px solid var(--line);padding:16px 0 28px;color:var(--muted);font-size:.85rem}
+footer p{margin:4px 0}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1><a href="/">別漏了</a></h1>
+<p>重要但容易漏掉的生活資訊，一則一分鐘看完。每 2～3 天更新，每則都附政府原始連結。</p>
+</div></header>
+<main class="wrap">
+<h2>找不到這一頁</h2><p><a href="/">回首頁看最新資訊</a></p>
+</main>
+<footer><div class="wrap">
+<p><strong>本站資訊僅供參考</strong>，以政府機關公告原文為準；資格、金額、期限請點參考連結確認。</p>
+<p>需要算錢？<a href="https://tw-overtime-calc.pages.dev/">勞基法・勞健保試算小幫手</a>（加班費、特休、請假扣薪、勞健保、資遣費）</p>
+<p><a href="/archive/">所有期數</a>・<a href="/feed.xml">RSS 訂閱</a></p>
+</div></footer>
+<script>
+(function(){
+  var DAY=864e5, now=new Date(); var today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  function days(s){var p=s.split('-');return Math.round((new Date(+p[0],p[1]-1,+p[2])-today)/DAY);}
+  document.querySelectorAll('[data-deadline]').forEach(function(el){
+    var n=days(el.getAttribute('data-deadline')), lab=el.getAttribute('data-label')||'截止';
+    var pre=el.getAttribute('data-date')?el.getAttribute('data-date')+' '+lab+'・':'';
+    if(n<0){el.textContent=(el.getAttribute('data-date')||'')+' 已'+lab;el.classList.add('past');var li=el.closest('[data-upcoming]');if(li)li.classList.add('hidden');}
+    else if(n===0){el.textContent=pre+'今天'+lab;el.classList.add('soon');}
+    else{el.textContent=pre+'剩 '+n+' 天';if(n<=7)el.classList.add('soon');}
+  });
+  document.querySelectorAll('[data-effective]').forEach(function(el){
+    var n=days(el.getAttribute('data-effective'));
+    var pre=el.getAttribute('data-date')?el.getAttribute('data-date')+' 上路・':'';
+    if(n<=0){el.textContent=(el.getAttribute('data-date')||'')+' 已上路';el.classList.add('live');var li=el.closest('[data-upcoming]');if(li)li.classList.add('hidden');}
+    else{el.textContent=pre+n+' 天後';}
+  });
+  var box=document.querySelector('.upcoming');
+  if(box&&!box.querySelector('li:not(.hidden)'))box.closest('section').classList.add('hidden');
+  var btns=document.querySelectorAll('.filters button');
+  btns.forEach(function(b){b.addEventListener('click',function(){
+    var c=b.getAttribute('data-cat');
+    btns.forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false');});
+    document.querySelectorAll('.item').forEach(function(it){it.classList.toggle('hidden',c!=='all'&&it.getAttribute('data-cat')!==c);});
+    document.querySelectorAll('.issue').forEach(function(s){s.classList.toggle('hidden',!s.querySelector('.item:not(.hidden)'));});
+  });});
+})();
+</script>
+</body>
+</html>
