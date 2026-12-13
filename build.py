@@ -282,6 +282,10 @@ def main():
     write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
           + ''.join(f'<url><loc>{SITE["url"]}{u}</loc><lastmod>{m}</lastmod></url>' for u, m in urls) + '</urlset>\n')
     write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {SITE["url"]}/sitemap.xml\n')
+    static = os.path.join(ROOT, 'static')
+    if os.path.isdir(static):
+        for name in os.listdir(static):
+            shutil.copy(os.path.join(static, name), os.path.join(OUT, name))
     n = sum(len(p['items']) for p in posts)
     print(f'OK：{len(posts)} 期、{n} 則 → upload/')
 
